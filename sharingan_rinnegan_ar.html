@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sharingan & Rinnegan AR — Uchiha Sasuke</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { background:#000; display:flex; flex-direction:column; align-items:center; font-family:'Segoe UI',sans-serif; }
+#titlebar {
+  width:640px; max-width:100vw;
+  background:linear-gradient(90deg,#050008,#0d0018,#050008);
+  padding:10px 18px; display:flex; justify-content:space-between; align-items:center;
+  border-bottom:1px solid #2a0044;
+}
+#titlebar .name { color:#bb44ff; font-size:14px; letter-spacing:3px; font-weight:600; text-shadow:0 0 14px #9900ff88; }
+#titlebar .sub  { color:#441166; font-size:11px; letter-spacing:2px; }
+#statusbar {
+  width:640px; max-width:100vw; background:#030006; color:#772299;
+  font-size:11px; letter-spacing:1.5px; padding:5px 14px;
+  border-bottom:1px solid #150022; display:flex; justify-content:space-between; align-items:center;
+}
+.dot { width:7px; height:7px; border-radius:50%; background:#330044; display:inline-block; margin-right:6px; transition:background .3s; }
+.dot.active { background:#aa22ff; box-shadow:0 0 8px #aa22ff; animation:pulse 1.5s infinite; }
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+#wrap { position:relative; width:640px; max-width:100vw; background:#000; overflow:hidden; }
+video { width:100%; display:block; transform:scaleX(-1); }
+canvas#overlay { position:absolute; top:0; left:0; width:100%; height:100%; transform:scaleX(-1); pointer-events:none; }
+#controls {
+  width:640px; max-width:100vw;
+  background:linear-gradient(180deg,#070010,#030008);
+  padding:12px 18px; display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+  border-top:1px solid #1a0033;
+}
+#controls label { color:#9944cc; font-size:12px; letter-spacing:0.8px; display:flex; align-items:center; gap:8px; }
+#controls select {
+  background:#0a0015; color:#cc66ff; border:1px solid #330055;
+  padding:4px 10px; border-radius:5px; font-size:12px; outline:none; cursor:pointer;
+}
+#controls select:hover { border-color:#660099; }
+#controls input[type=range] { accent-color:#8800cc; cursor:pointer; width:80px; }
+#controls span.val { color:#cc44ff; font-size:12px; min-width:26px; }
+#eyemode {
+  width:640px; max-width:100vw; background:#050010;
+  padding:8px 18px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  border-top:1px solid #110022; border-bottom:1px solid #110022;
+}
+#eyemode label { color:#8844aa; font-size:12px; }
+#eyemode select { background:#080012; color:#bb55ff; border:1px solid #2a0044; padding:4px 10px; border-radius:5px; font-size:12px; outline:none; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<div id="titlebar">
+  <span class="name">SHARINGAN · RINNEGAN · RINNE-SHARINGAN</span>
+  <span class="sub">Uchiha Sasuke</span>
+</div>
+<div id="statusbar">
+  <span><span class="dot" id="dot"></span><span id="statusTxt">Initializing...</span></span>
+  <span style="color:#330055;font-size:10px;">MediaPipe FaceMesh</span>
+</div>
+<div id="wrap">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="overlay"></canvas>
+</div>
+<div id="eyemode">
+  <label>Left Eye:
+    <select id="leftEye">
+      <option value="eternal">Eternal Mangekyō</option>
+      <option value="mangekyo">Mangekyō (pre-eternal)</option>
+      <option value="itachi">Itachi Mangekyō</option>
+      <option value="obito">Obito Mangekyō</option>
+      <option value="rinnegan" selected>Rinnegan</option>
+      <option value="rinne">Rinne-Sharingan</option>
+      <option value="sharingan3">Sharingan (3 tomoe)</option>
+    </select>
+  </label>
+  <label>Right Eye:
+    <select id="rightEye">
+      <option value="eternal" selected>Eternal Mangekyō</option>
+      <option value="mangekyo">Mangekyō (pre-eternal)</option>
+      <option value="itachi">Itachi Mangekyō</option>
+      <option value="obito">Obito Mangekyō</option>
+      <option value="rinnegan">Rinnegan</option>
+      <option value="rinne">Rinne-Sharingan</option>
+      <option value="sharingan3">Sharingan (3 tomoe)</option>
+    </select>
+  </label>
+  <label>Both:
+    <select id="bothEye">
+      <option value="">— individual —</option>
+      <option value="eternal">Eternal Mangekyō</option>
+      <option value="mangekyo">Mangekyō</option>
+      <option value="itachi">Itachi</option>
+      <option value="obito">Obito</option>
+      <option value="rinnegan">Rinnegan</option>
+      <option value="rinne">Rinne-Sharingan</option>
+      <option value="sharingan3">Sharingan 3T</option>
+    </select>
+  </label>
+</div>
+<div id="controls">
+  <label>Spin:
+    <select id="spinSel">
+      <option value="slow">Slow</option>
+      <option value="med">Medium</option>
+      <option value="fast">Fast</option>
+      <option value="none">None</option>
+    </select>
+  </label>
+  <label>Glow:
+    <input type="range" id="glowRange" min="0" max="50" value="22" step="1">
+    <span class="val" id="glowVal">22</span>
+  </label>
+  <label>Opacity:
+    <input type="range" id="opRange" min="50" max="100" value="90" step="1">
+    <span class="val" id="opVal">90</span>%
+  </label>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script>
+const video   = document.getElementById('video');
+const canvas  = document.getElementById('overlay');
+const ctx     = canvas.getContext('2d');
+const dot     = document.getElementById('dot');
+const statusTxt = document.getElementById('statusTxt');
+const leftEyeSel  = document.getElementById('leftEye');
+const rightEyeSel = document.getElementById('rightEye');
+const bothEyeSel  = document.getElementById('bothEye');
+const spinSel   = document.getElementById('spinSel');
+const glowRange = document.getElementById('glowRange');
+const glowVal   = document.getElementById('glowVal');
+const opRange   = document.getElementById('opRange');
+const opVal     = document.getElementById('opVal');
+
+glowRange.oninput = () => glowVal.textContent = glowRange.value;
+opRange.oninput   = () => opVal.textContent   = opRange.value;
+bothEyeSel.onchange = () => {
+  if (bothEyeSel.value) { leftEyeSel.value = bothEyeSel.value; rightEyeSel.value = bothEyeSel.value; }
+};
+leftEyeSel.onchange = rightEyeSel.onchange = () => { bothEyeSel.value = ''; };
+
+const L_EYE = [33,160,158,133,153,144];
+const R_EYE = [362,385,387,263,373,380];
+
+let faceResults = null;
+let rot = 0, time = 0;
+
+const offC = document.createElement('canvas');
+const offX = offC.getContext('2d');
+
+function eyeCenter(lm, idx, W, H) {
+  let x=0,y=0; idx.forEach(i=>{x+=lm[i].x;y+=lm[i].y;});
+  return {x:(x/idx.length)*W, y:(y/idx.length)*H};
+}
+function eyeRadius(lm, idx, W) {
+  return Math.abs(lm[idx[3]].x - lm[idx[0]].x) * W * 0.56;
+}
+
+// Determine eye color theme by pattern
+function isRinnegan(pat) { return pat==='rinnegan'||pat==='rinne'; }
+
+function drawRealisticEye(cx, cy, r, pat, rotation, glowAmt, alpha) {
+  const d = r * 2.5;
+  offC.width = d; offC.height = d;
+  const ox = d/2, oy = d/2;
+  offX.clearRect(0,0,d,d);
+
+  const rinn = isRinnegan(pat);
+  const isRinne = pat === 'rinne';
+
+  // SCLERA
+  let scl = offX.createRadialGradient(ox, oy*0.85, r*0.1, ox, oy+r*0.12, r*1.12);
+  if (rinn) {
+    scl.addColorStop(0,'#e8e0f5'); scl.addColorStop(0.55,'#d8ccea'); scl.addColorStop(1,'#b8a8cc');
+  } else {
+    scl.addColorStop(0,'#f5e8e0'); scl.addColorStop(0.55,'#eeddd5'); scl.addColorStop(1,'#d4b8b0');
+  }
+  offX.beginPath(); offX.arc(ox,oy,r*1.12,0,Math.PI*2);
+  offX.fillStyle = scl; offX.fill();
+
+  drawVeins(offX, ox, oy, r, rinn);
+
+  // IRIS
+  offX.save();
+  offX.translate(ox, oy);
+  offX.rotate(rotation);
+
+  let irisG = offX.createRadialGradient(0,-r*0.05,r*0.04,0,0,r);
+  if (isRinne) {
+    // Rinne-Sharingan: deep red-violet
+    irisG.addColorStop(0,'#ff00aa'); irisG.addColorStop(0.18,'#cc0077');
+    irisG.addColorStop(0.5,'#7700cc'); irisG.addColorStop(0.78,'#440088'); irisG.addColorStop(1,'#1a0033');
+  } else if (rinn) {
+    // Rinnegan: lavender-purple
+    irisG.addColorStop(0,'#cc99ff'); irisG.addColorStop(0.2,'#9955ee');
+    irisG.addColorStop(0.5,'#6622bb'); irisG.addColorStop(0.75,'#441188'); irisG.addColorStop(1,'#180030');
+  } else {
+    // Sharingan: crimson red
+    irisG.addColorStop(0,'#ff1100'); irisG.addColorStop(0.15,'#cc0000');
+    irisG.addColorStop(0.45,'#880000'); irisG.addColorStop(0.72,'#550000'); irisG.addColorStop(1,'#1a0000');
+  }
+  offX.beginPath(); offX.arc(0,0,r,0,Math.PI*2);
+  offX.fillStyle = irisG; offX.fill();
+
+  drawIrisTexture(offX, r, rinn);
+
+  // PATTERN
+  if      (pat==='eternal')    drawEternal(offX, r, time);
+  else if (pat==='mangekyo')   drawSasukePre(offX, r);
+  else if (pat==='itachi')     drawItachiPat(offX, r, time);
+  else if (pat==='obito')      drawObitoPat(offX, r);
+  else if (pat==='rinnegan')   drawRinnegan(offX, r, time);
+  else if (pat==='rinne')      drawRinneSharingan(offX, r, time);
+  else if (pat==='sharingan3') drawSharingan3(offX, r);
+
+  // LIMBAL RING
+  let limbColor = rinn ? 'rgba(20,0,40,' : 'rgba(0,0,0,';
+  let limb = offX.createRadialGradient(0,0,r*0.8,0,0,r*1.02);
+  limb.addColorStop(0,'rgba(0,0,0,0)');
+  limb.addColorStop(0.55,limbColor+'0.88)');
+  limb.addColorStop(1,limbColor+'1)');
+  offX.beginPath(); offX.arc(0,0,r,0,Math.PI*2);
+  offX.fillStyle=limb; offX.fill();
+
+  // PUPIL
+  let pupG = offX.createRadialGradient(0,0,0,0,0,r*0.26);
+  pupG.addColorStop(0,'#000'); pupG.addColorStop(0.85,'rgba(5,0,10,0.9)'); pupG.addColorStop(1,'rgba(5,0,10,0)');
+  offX.beginPath(); offX.arc(0,0,r*0.26,0,Math.PI*2);
+  offX.fillStyle=pupG; offX.fill();
+
+  offX.restore();
+
+  drawCornea(offX, ox, oy, r, rinn);
+
+  // GLOW
+  if (glowAmt > 0) {
+    offX.save();
+    offX.globalCompositeOperation='screen';
+    let gc = offX.createRadialGradient(ox,oy,r*0.08,ox,oy,r*1.15);
+    const ga = glowAmt/100;
+    if (isRinne) {
+      gc.addColorStop(0,`rgba(255,0,180,${ga})`); gc.addColorStop(0.4,`rgba(160,0,200,${ga*0.55})`); gc.addColorStop(1,'rgba(0,0,0,0)');
+    } else if (rinn) {
+      gc.addColorStop(0,`rgba(180,80,255,${ga})`); gc.addColorStop(0.4,`rgba(100,0,200,${ga*0.55})`); gc.addColorStop(1,'rgba(0,0,0,0)');
+    } else {
+      gc.addColorStop(0,`rgba(255,30,0,${ga})`); gc.addColorStop(0.4,`rgba(200,0,0,${ga*0.55})`); gc.addColorStop(1,'rgba(0,0,0,0)');
+    }
+    offX.beginPath(); offX.arc(ox,oy,r*1.15,0,Math.PI*2);
+    offX.fillStyle=gc; offX.fill();
+    offX.restore();
+  }
+
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.drawImage(offC, cx-d/2, cy-d/2, d, d);
+  ctx.restore();
+}
+
+function drawVeins(c, ox, oy, r, purple) {
+  c.save(); c.globalAlpha=0.5;
+  c.strokeStyle = purple ? '#7733aa' : '#cc2222';
+  c.lineWidth=0.7;
+  const seeds=[
+    {a:0.3,len:0.94,b:3},{a:1.1,len:0.87,b:2},{a:2.0,len:0.91,b:3},
+    {a:2.8,len:0.84,b:2},{a:3.8,len:0.89,b:2},{a:5.0,len:0.86,b:2}
+  ];
+  seeds.forEach(s=>{
+    let sx=ox+Math.cos(s.a)*r*1.06, sy=oy+Math.sin(s.a)*r*1.06;
+    let ex=ox+Math.cos(s.a+0.15)*r*s.len, ey=oy+Math.sin(s.a+0.15)*r*s.len;
+    c.beginPath(); c.moveTo(sx,sy); c.lineTo(ex,ey); c.stroke();
+    for(let b=0;b<s.b;b++){
+      let ba=s.a+0.1+b*0.18, bl=s.len-0.08*b;
+      c.beginPath(); c.moveTo(ex,ey);
+      c.lineTo(ox+Math.cos(ba)*r*bl, oy+Math.sin(ba)*r*bl); c.stroke();
+    }
+  });
+  c.restore();
+}
+
+function drawIrisTexture(c, r, purple) {
+  c.save(); c.globalAlpha=0.2;
+  for(let i=0;i<40;i++){
+    const a=(i/40)*Math.PI*2;
+    const w=0.58+Math.random()*0.37;
+    c.strokeStyle = purple ? (i%3===0?'#cc88ff':'#7733bb') : (i%3===0?'#ff3300':'#660000');
+    c.lineWidth=0.5+Math.random()*0.5;
+    c.beginPath();
+    c.moveTo(Math.cos(a)*r*0.27, Math.sin(a)*r*0.27);
+    c.lineTo(Math.cos(a)*r*w, Math.sin(a)*r*w);
+    c.stroke();
+  }
+  c.restore();
+}
+
+function drawCornea(c, ox, oy, r, purple) {
+  c.save(); c.translate(ox-r*0.18, oy-r*0.2); c.rotate(-0.4);
+  let hi=c.createRadialGradient(0,0,0,0,0,r*0.29);
+  hi.addColorStop(0,'rgba(255,255,255,0.52)');
+  hi.addColorStop(0.5,'rgba(255,255,255,0.13)');
+  hi.addColorStop(1,'rgba(255,255,255,0)');
+  c.beginPath(); c.ellipse(0,0,r*0.29,r*0.14,0,0,Math.PI*2);
+  c.fillStyle=hi; c.fill(); c.restore();
+
+  c.save(); c.translate(ox+r*0.21, oy+r*0.13);
+  let hi2=c.createRadialGradient(0,0,0,0,0,r*0.09);
+  hi2.addColorStop(0,'rgba(255,255,255,0.28)'); hi2.addColorStop(1,'rgba(255,255,255,0)');
+  c.beginPath(); c.arc(0,0,r*0.09,0,Math.PI*2); c.fillStyle=hi2; c.fill(); c.restore();
+
+  c.save(); c.globalAlpha=0.11;
+  let rim=c.createRadialGradient(ox,oy,r*0.74,ox,oy,r*1.06);
+  rim.addColorStop(0,'rgba(255,255,255,0)'); rim.addColorStop(0.7,'rgba(255,255,255,0.32)'); rim.addColorStop(1,'rgba(255,255,255,0)');
+  c.beginPath(); c.arc(ox,oy,r,0,Math.PI*2);
+  c.strokeStyle=rim; c.lineWidth=r*0.065; c.stroke(); c.restore();
+}
+
+// ════════════════════════════════════════════
+// RINNEGAN — purple concentric rings + tomoe ripple
+// ════════════════════════════════════════════
+function drawRinnegan(c, r, t) {
+  // 6 concentric rings (Rinnegan signature)
+  const rings = [0.88, 0.72, 0.56, 0.40, 0.24];
+  rings.forEach((rr, i) => {
+    c.beginPath(); c.arc(0,0,r*rr,0,Math.PI*2);
+    const alpha = 0.75 - i*0.06;
+    c.strokeStyle=`rgba(20,0,50,${alpha})`;
+    c.lineWidth = r*0.055;
+    c.stroke();
+  });
+
+  // 6 tomoe dots arranged in outer ring (Rinnegan has 6 tomoe after Sharingan merge)
+  const tomoeR = r*0.72;
+  for (let i=0;i<6;i++) {
+    const a = (i/6)*Math.PI*2 - Math.PI/2;
+    const tx = Math.cos(a)*tomoeR*0.62;
+    const ty = Math.sin(a)*tomoeR*0.62;
+    // Tomoe body
+    c.beginPath(); c.arc(tx,ty,r*0.1,0,Math.PI*2);
+    c.fillStyle='rgba(10,0,30,0.95)'; c.fill();
+    // Tomoe tail (curves toward center)
+    const tailA = Math.atan2(-ty,-tx);
+    c.save(); c.translate(tx,ty);
+    c.beginPath();
+    c.ellipse(Math.cos(tailA)*r*0.09, Math.sin(tailA)*r*0.09, r*0.085, r*0.048, tailA, 0, Math.PI*2);
+    c.fillStyle='rgba(10,0,30,0.9)'; c.fill();
+    c.restore();
+
+    // Subtle purple glow on each tomoe
+    c.beginPath(); c.arc(tx,ty,r*0.1,0,Math.PI*2);
+    c.strokeStyle='rgba(150,80,255,0.3)'; c.lineWidth=r*0.018; c.stroke();
+  }
+
+  // Center pupil
+  c.beginPath(); c.arc(0,0,r*0.18,0,Math.PI*2);
+  c.fillStyle='rgba(0,0,0,0.97)'; c.fill();
+
+  // Subtle rotation pulse using time
+  const pulse = 0.08 + 0.04*Math.sin(t*0.04);
+  c.beginPath(); c.arc(0,0,r*pulse,0,Math.PI*2);
+  let cg=c.createRadialGradient(0,0,0,0,0,r*pulse);
+  cg.addColorStop(0,'rgba(180,100,255,0.9)'); cg.addColorStop(1,'rgba(80,0,180,0)');
+  c.fillStyle=cg; c.fill();
+}
+
+// ════════════════════════════════════════════
+// RINNE-SHARINGAN — 9-tomoe red-violet + Rinnegan rings
+// ════════════════════════════════════════════
+function drawRinneSharingan(c, r, t) {
+  // Rinnegan concentric rings (but red-violet)
+  const rings = [0.88, 0.70, 0.52, 0.35, 0.2];
+  rings.forEach((rr, i) => {
+    c.beginPath(); c.arc(0,0,r*rr,0,Math.PI*2);
+    c.strokeStyle=`rgba(10,0,20,${0.82-i*0.05})`;
+    c.lineWidth=r*0.05; c.stroke();
+  });
+
+  // 9 tomoe in 3 rings (3+3+3) — Rinne-Sharingan signature
+  const rings9 = [
+    {count:3, dist:0.6},
+    {count:3, dist:0.38},
+    {count:3, dist:0.18},
+  ];
+  rings9.forEach(({count, dist}) => {
+    for (let i=0;i<count;i++) {
+      const a = (i/count)*Math.PI*2 - Math.PI/2 + t*0.003*(dist>0.5?-1:1);
+      const tx = Math.cos(a)*r*dist;
+      const ty = Math.sin(a)*r*dist;
+      c.beginPath(); c.arc(tx,ty,r*0.085,0,Math.PI*2);
+      c.fillStyle='rgba(5,0,15,0.97)'; c.fill();
+      const tailA=Math.atan2(-ty,-tx);
+      c.save(); c.translate(tx,ty);
+      c.beginPath();
+      c.ellipse(Math.cos(tailA)*r*0.075, Math.sin(tailA)*r*0.075, r*0.072, r*0.042, tailA, 0, Math.PI*2);
+      c.fillStyle='rgba(5,0,15,0.93)'; c.fill();
+      c.restore();
+      // Magenta glow
+      c.beginPath(); c.arc(tx,ty,r*0.085,0,Math.PI*2);
+      c.strokeStyle='rgba(255,0,160,0.35)'; c.lineWidth=r*0.016; c.stroke();
+    }
+  });
+
+  // Center
+  c.beginPath(); c.arc(0,0,r*0.09,0,Math.PI*2);
+  let cg=c.createRadialGradient(0,0,0,0,0,r*0.09);
+  cg.addColorStop(0,'rgba(255,80,200,0.95)'); cg.addColorStop(1,'rgba(100,0,80,0)');
+  c.fillStyle=cg; c.fill();
+}
+
+// ════════════════════════════════════════════
+// ETERNAL MANGEKYŌ (Sasuke) — Itachi outer + Sasuke inner
+// ════════════════════════════════════════════
+function drawEternal(c, r, t) {
+  c.save(); c.rotate(-t*0.003);
+  for(let i=0;i<3;i++){
+    c.save(); c.rotate((i*Math.PI*2)/3);
+    c.beginPath();
+    c.moveTo(0,-r*0.29);
+    c.bezierCurveTo(r*0.36,-r*0.54, r*0.62,-r*0.08, r*0.24,r*0.52);
+    c.bezierCurveTo(r*0.09,r*0.72, -r*0.06,r*0.64, -r*0.09,r*0.5);
+    c.bezierCurveTo(-r*0.32,r*0.09, -r*0.11,-r*0.19, 0,-r*0.29);
+    c.fillStyle='rgba(0,0,0,0.93)'; c.fill();
+    c.beginPath();
+    c.moveTo(0,-r*0.29);
+    c.bezierCurveTo(r*0.36,-r*0.54,r*0.62,-r*0.08,r*0.24,r*0.52);
+    c.strokeStyle='rgba(180,0,0,0.32)'; c.lineWidth=r*0.024; c.stroke();
+    c.restore();
+  }
+  c.restore();
+
+  c.beginPath(); c.arc(0,0,r*0.515,0,Math.PI*2);
+  let rg=c.createLinearGradient(-r,-r,r,r);
+  rg.addColorStop(0,'rgba(0,0,0,1)'); rg.addColorStop(0.5,'rgba(25,0,0,1)'); rg.addColorStop(1,'rgba(0,0,0,1)');
+  c.strokeStyle=rg; c.lineWidth=r*0.075; c.stroke();
+
+  c.beginPath(); c.arc(0,0,r*0.475,0,Math.PI*2);
+  let ig=c.createRadialGradient(0,0,0,0,0,r*0.475);
+  ig.addColorStop(0,'#cc1100'); ig.addColorStop(0.5,'#990000'); ig.addColorStop(1,'#660000');
+  c.fillStyle=ig; c.fill();
+
+  c.save(); c.rotate(t*0.004);
+  for(let i=0;i<3;i++){
+    c.save(); c.rotate((i*Math.PI*2)/3+Math.PI/3);
+    c.beginPath(); c.ellipse(0,-r*0.3,r*0.12,r*0.27,0,0,Math.PI*2);
+    c.fillStyle='rgba(0,0,0,0.95)'; c.fill();
+    c.beginPath(); c.ellipse(0,-r*0.3,r*0.12,r*0.27,0,0,Math.PI*2);
+    c.strokeStyle='rgba(255,60,0,0.38)'; c.lineWidth=r*0.022; c.stroke();
+    c.restore();
+  }
+  c.restore();
+
+  c.beginPath(); c.arc(0,0,r*0.22,0,Math.PI*2); c.fillStyle='#000'; c.fill();
+  let dg=c.createRadialGradient(0,0,0,0,0,r*0.09);
+  dg.addColorStop(0,'#ff4400'); dg.addColorStop(1,'rgba(150,0,0,0)');
+  c.beginPath(); c.arc(0,0,r*0.09,0,Math.PI*2); c.fillStyle=dg; c.fill();
+}
+
+function drawSasukePre(c, r) {
+  for(let i=0;i<3;i++){
+    c.save(); c.rotate((i*Math.PI*2)/3);
+    c.beginPath(); c.ellipse(0,-r*0.38,r*0.2,r*0.48,0,0,Math.PI*2);
+    c.fillStyle='rgba(0,0,0,0.94)'; c.fill();
+    c.beginPath(); c.ellipse(0,-r*0.38,r*0.2,r*0.48,0,0,Math.PI*2);
+    c.strokeStyle='rgba(200,30,0,0.3)'; c.lineWidth=r*0.022; c.stroke();
+    c.restore();
+  }
+  c.beginPath(); c.arc(0,0,r*0.85,0,Math.PI*2);
+  c.strokeStyle='rgba(0,0,0,0.92)'; c.lineWidth=r*0.085; c.stroke();
+  c.beginPath(); c.arc(0,0,r*0.27,0,Math.PI*2); c.fillStyle='#000'; c.fill();
+  let cg=c.createRadialGradient(0,0,0,0,0,r*0.11);
+  cg.addColorStop(0,'#ff3300'); cg.addColorStop(1,'rgba(180,0,0,0)');
+  c.beginPath(); c.arc(0,0,r*0.11,0,Math.PI*2); c.fillStyle=cg; c.fill();
+}
+
+function drawItachiPat(c, r, t) {
+  c.save(); c.rotate(t*0.005);
+  for(let i=0;i<3;i++){
+    c.save(); c.rotate((i*Math.PI*2)/3);
+    c.beginPath();
+    c.moveTo(0,-r*0.27);
+    c.bezierCurveTo(r*0.42,-r*0.52, r*0.66,r*0.06, r*0.19,r*0.56);
+    c.bezierCurveTo(r*0.04,r*0.74, -r*0.09,r*0.63, -r*0.11,r*0.46);
+    c.bezierCurveTo(-r*0.36,r*0.06, -r*0.13,-r*0.16, 0,-r*0.27);
+    c.fillStyle='rgba(0,0,0,0.94)'; c.fill();
+    c.beginPath();
+    c.moveTo(0,-r*0.27);
+    c.bezierCurveTo(r*0.42,-r*0.52,r*0.66,r*0.06,r*0.19,r*0.56);
+    c.strokeStyle='rgba(200,0,0,0.28)'; c.lineWidth=r*0.02; c.stroke();
+    c.restore();
+  }
+  c.restore();
+  c.beginPath(); c.arc(0,0,r*0.29,0,Math.PI*2); c.fillStyle='#000'; c.fill();
+  let ig=c.createRadialGradient(0,0,0,0,0,r*0.12);
+  ig.addColorStop(0,'#ff2200'); ig.addColorStop(1,'rgba(180,0,0,0)');
+  c.beginPath(); c.arc(0,0,r*0.12,0,Math.PI*2); c.fillStyle=ig; c.fill();
+  c.beginPath(); c.arc(0,0,r,0,Math.PI*2);
+  c.strokeStyle='rgba(0,0,0,0.9)'; c.lineWidth=r*0.08; c.stroke();
+}
+
+function drawObitoPat(c, r) {
+  for(let i=0;i<3;i++){
+    c.save(); c.rotate((i*Math.PI*2)/3+0.2);
+    c.beginPath(); c.arc(0,-r*0.48,r*0.24,0,Math.PI*2);
+    c.fillStyle='rgba(0,0,0,0.95)'; c.fill();
+    c.beginPath(); c.ellipse(r*0.1,-r*0.25,r*0.1,r*0.28,0.5,0,Math.PI*2);
+    c.fillStyle='rgba(0,0,0,0.9)'; c.fill();
+    c.restore();
+  }
+  c.beginPath(); c.arc(0,0,r*0.28,0,Math.PI*2); c.fillStyle='#000'; c.fill();
+  let og=c.createRadialGradient(0,0,0,0,0,r*0.12);
+  og.addColorStop(0,'#ff3300'); og.addColorStop(1,'rgba(150,0,0,0)');
+  c.beginPath(); c.arc(0,0,r*0.12,0,Math.PI*2); c.fillStyle=og; c.fill();
+  c.beginPath(); c.arc(0,0,r*0.6,0,Math.PI*2);
+  c.strokeStyle='rgba(0,0,0,0.85)'; c.lineWidth=r*0.06; c.stroke();
+}
+
+function drawSharingan3(c, r) {
+  let ig=c.createRadialGradient(0,0,r*0.05,0,0,r);
+  ig.addColorStop(0,'#ff0000'); ig.addColorStop(0.6,'#990000'); ig.addColorStop(1,'#550000');
+  c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fillStyle=ig; c.fill();
+
+  for(let i=0;i<3;i++){
+    const a=(i*Math.PI*2/3)-Math.PI/2;
+    const tx=Math.cos(a)*r*0.55, ty=Math.sin(a)*r*0.55;
+    c.save(); c.translate(tx,ty);
+    c.beginPath(); c.arc(0,0,r*0.18,0,Math.PI*2); c.fillStyle='#000'; c.fill();
+    const tailA=Math.atan2(-ty,-tx);
+    c.beginPath();
+    c.ellipse(Math.cos(tailA)*r*0.12,Math.sin(tailA)*r*0.12,r*0.1,r*0.055,tailA,0,Math.PI*2);
+    c.fillStyle='#000'; c.fill();
+    c.restore();
+  }
+  c.beginPath(); c.arc(0,0,r*0.68,0,Math.PI*2);
+  c.strokeStyle='#000'; c.lineWidth=r*0.06; c.stroke();
+  c.beginPath(); c.arc(0,0,r*0.27,0,Math.PI*2); c.fillStyle='#000'; c.fill();
+}
+
+// ════════════════════════════════════════════
+// MAIN LOOP
+// ════════════════════════════════════════════
+function loop() {
+  requestAnimationFrame(loop);
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  const sp=spinSel.value;
+  const spd=sp==='fast'?0.048:sp==='med'?0.02:sp==='slow'?0.007:0;
+  rot+=spd; time++;
+
+  const glow =parseInt(glowRange.value);
+  const alpha=parseInt(opRange.value)/100;
+  const both =bothEyeSel.value;
+  const lPat = both||leftEyeSel.value;
+  const rPat = both||rightEyeSel.value;
+
+  if(faceResults && faceResults.multiFaceLandmarks && faceResults.multiFaceLandmarks.length>0){
+    const lm=faceResults.multiFaceLandmarks[0];
+    const lc=eyeCenter(lm,L_EYE,W,H);
+    const rc=eyeCenter(lm,R_EYE,W,H);
+    const lr=eyeRadius(lm,L_EYE,W);
+    const rr=eyeRadius(lm,R_EYE,W);
+    drawRealisticEye(lc.x,lc.y,lr,lPat,rot,glow,alpha);
+    drawRealisticEye(rc.x,rc.y,rr,rPat,rot,glow,alpha);
+  }
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+async function init() {
+  try {
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480}});
+    video.srcObject=stream;
+    await new Promise(r=>video.onloadedmetadata=r);
+    canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+    statusTxt.textContent='Camera ready — loading face detector...';
+  } catch(e) {
+    statusTxt.textContent='Camera denied. Allow access and reload.'; return;
+  }
+
+  const fm=new FaceMesh({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${f}`});
+  fm.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:0.5,minTrackingConfidence:0.5});
+  fm.onResults(r=>{faceResults=r;});
+
+  const cam=new Camera(video,{onFrame:async()=>{await fm.send({image:video});},width:640,height:480});
+  cam.start();
+  dot.classList.add('active');
+  statusTxt.textContent='Sharingan / Rinnegan — active';
+  loop();
+}
+
+window.onload=()=>{ if(typeof FaceMesh!=='undefined') init(); else setTimeout(init,1500); };
+</script>
+</body>
+</html>
